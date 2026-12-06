@@ -3,7 +3,10 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.1.9] - 2026-12-06
+
+### Fixed
+- The Korean `api-version-pinned` warning no longer attaches a fixed particle to the quoted version (it read wrongly for `"v1beta"`); the version now sits in parentheses after the sentence, like the other messages.
 
 ## [0.1.8] - 2026-12-06
 
