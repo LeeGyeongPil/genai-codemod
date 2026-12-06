@@ -24,24 +24,51 @@ export interface Difference {
 export const NORMALIZATION_RULES: Array<{ id: string; message: MessageKey }> = [
   { id: "systemInstruction.role", message: "v.rule.role" },
   { id: "empty-defaults", message: "v.rule.emptyDefaults" },
+  { id: "countTokens.generateContentRequest", message: "v.rule.countTokens" },
   { id: "object-key-order", message: "v.rule.order" },
 ];
+
+/** Drop systemInstruction.role and empty generationConfig {} / safetySettings [] from one request object (in place). */
+function dropDefaults(obj: Record<string, unknown>): void {
+  const si = obj["systemInstruction"];
+  if (si && typeof si === "object" && !Array.isArray(si)) delete (si as Record<string, unknown>)["role"];
+  for (const key of ["generationConfig", "safetySettings"]) {
+    const v = obj[key];
+    if (v && typeof v === "object" && Object.keys(v).length === 0) delete obj[key]; // {} or []
+  }
+}
 
 /**
  * Drop systemInstruction.role (old SDK "system", new SDK "user") and empty generationConfig {} / safetySettings []
  * (the old SDK always sent them). Key order is ignored by the comparison itself.
+ * `path` is the request path: for ":countTokens" requests the old SDK's {generateContentRequest:{...}} wrapper is
+ * also normalized (see unwrapCountTokens).
  */
-export function normalizeBody(body: unknown): unknown {
+export function normalizeBody(body: unknown, path = ""): unknown {
   if (body && typeof body === "object" && !Array.isArray(body)) {
-    const copy = structuredClone(body) as Record<string, unknown>;
-    const si = copy["systemInstruction"];
-    if (si && typeof si === "object" && !Array.isArray(si)) delete (si as Record<string, unknown>)["role"];
-    for (const key of ["generationConfig", "safetySettings"]) {
-      const v = copy[key];
-      if (v && typeof v === "object" && Object.keys(v).length === 0) delete copy[key]; // {} or []
-    }
+    let copy = structuredClone(body) as Record<string, unknown>;
+    if (path.endsWith(":countTokens")) copy = unwrapCountTokens(copy, path);
+    dropDefaults(copy);
     return copy;
   }
+  return body;
+}
+
+/**
+ * countTokens: the old SDK wraps the request as {generateContentRequest:{model, contents, generationConfig:{}, safetySettings:[]}},
+ * the new SDK sends {contents}. The inner model is dropped only when it equals the model in the URL. Only when nothing
+ * but contents is left is it lifted to the top level; otherwise the wrapper stays (with role and empty defaults
+ * normalized inside it) and the real differences are reported.
+ */
+function unwrapCountTokens(body: Record<string, unknown>, path: string): Record<string, unknown> {
+  const inner = body["generateContentRequest"];
+  if (!inner || typeof inner !== "object" || Array.isArray(inner)) return body;
+  const rest = inner as Record<string, unknown>;
+  dropDefaults(rest);
+  const urlModel = /models\/([^/:]+):countTokens$/.exec(path)?.[1];
+  if (urlModel !== undefined && rest["model"] === `models/${urlModel}`) delete rest["model"];
+  const keys = Object.keys(rest);
+  if (Object.keys(body).length === 1 && keys.length === 1 && keys[0] === "contents") return { contents: rest["contents"] };
   return body;
 }
 
@@ -97,7 +124,7 @@ export function compareOutcomes(before: RunOutcome, after: RunOutcome): Differen
     diffValues(b.path, a.path, `${prefix}.path`, out);
     diffValues(b.query, a.query, `${prefix}.query`, out);
     diffValues(b.apiKey, a.apiKey, `${prefix}.apiKey`, out);
-    diffValues(normalizeBody(b.body), normalizeBody(a.body), `${prefix}.body`, out);
+    diffValues(normalizeBody(b.body, b.path), normalizeBody(a.body, a.path), `${prefix}.body`, out);
   }
   diffValues(toPlain(before.value), toPlain(after.value), "return", out);
   return out;

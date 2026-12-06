@@ -65,6 +65,7 @@ verify runs YOUR code (the entry function) with a fake fetch; use it on code you
   "v.rules": "Normalization rules applied:",
   "v.rule.role": "systemInstruction.role is ignored (old SDK sends \"system\", new SDK sends \"user\"; same meaning on the server)",
   "v.rule.emptyDefaults": "an empty generationConfig {} and an empty safetySettings [] equal their absence (the old SDK always sent them)",
+  "v.rule.countTokens": "countTokens: the old SDK's {generateContentRequest:{contents}} equals the new SDK's {contents} when it carries no settings (empty generationConfig/safetySettings and model are ignored); real settings still show as differences",
   "v.rule.order": "object key order is ignored",
   "v.diffs": "Differences:",
   "v.resultMatch": "Result: MATCH - both versions send the same requests and return the same value",

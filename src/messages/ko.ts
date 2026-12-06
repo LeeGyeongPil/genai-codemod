@@ -66,6 +66,7 @@ verify 는 사용자의 코드(진입 함수)를 가짜 fetch 아래에서 실�
   "v.rules": "적용한 정규화 규칙:",
   "v.rule.role": "systemInstruction.role 은 무시합니다(구 SDK 는 \"system\", 새 SDK 는 \"user\" 를 보내지만 서버에서는 같은 뜻)",
   "v.rule.emptyDefaults": "빈 generationConfig {} 와 빈 safetySettings [] 는 없는 것과 같습니다(구 SDK 는 항상 보냈습니다)",
+  "v.rule.countTokens": "countTokens: 설정이 없으면 구 SDK 의 {generateContentRequest:{contents}} 와 새 SDK 의 {contents} 는 같은 것으로 봅니다(빈 generationConfig/safetySettings 와 model 은 무시, 실제 설정은 계속 차이로 보고)",
   "v.rule.order": "객체 키 순서는 무시합니다",
   "v.diffs": "차이:",
   "v.resultMatch": "결과: MATCH - 두 버전이 같은 요청을 보내고 같은 값을 돌려줍니다",

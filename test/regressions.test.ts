@@ -4,6 +4,7 @@ import { dirname, join, relative, resolve, sep } from "node:path";
 import { describe, expect, it } from "vitest";
 import { byName, collectFiles, VERIFY_TEMP_PREFIX } from "../src/project.js";
 import { transformSource } from "../src/transform/index.js";
+import { compareOutcomes } from "../src/verify/compare.js";
 import { verifyFiles } from "../src/verify/index.js";
 import { MAX_TIMEOUT_SECONDS } from "../src/verify/run.js";
 import { CHILD, fixture, read, root, runCli, scratch } from "./helpers.js";
@@ -464,5 +465,54 @@ export async function run() {
     const res = transformSource("a.ts", text, opts);
     expect(res.todos).toEqual([]);
     expect(res.output).toContain('ai.models.generateContent({ model: "gemini-2.5-flash", contents: "abc", config: { systemInstruction: "be brief" } })');
+  });
+});
+
+describe("verify treats a settings-free countTokens as equal (genai-codemod-2)", () => {
+  const source = `import { GoogleGenerativeAI } from "@google/generative-ai";
+export async function run() {
+  const ai = new GoogleGenerativeAI("k");
+  const model = ai.getGenerativeModel({ model: "gemini-2.5-flash" });
+  const t = await model.countTokens("abc");
+  return t.totalTokens;
+}
+`;
+
+  it("old {generateContentRequest} and new {contents} bodies verify as MATCH", async () => {
+    const dir = scratch("count-tokens-match");
+    const before = join(dir, "before.ts");
+    const after = join(dir, "after.ts");
+    writeFileSync(before, source);
+    writeFileSync(after, transformSource(before, source, { apiVersion: "keep" }).output);
+    const verified = await verifyFiles(before, after, ok, "en");
+    expect(verified.differences).toEqual([]);
+    expect(verified.match).toBe(true);
+    expect(verified.text).toContain("countTokens");
+    expect(JSON.parse(verified.json).normalization).toContain("countTokens.generateContentRequest");
+  }, 60_000);
+
+  it("a systemInstruction left in the old body is still a difference", () => {
+    const path = "/v1beta/models/gemini-2.5-flash:countTokens";
+    const outcome = (body: unknown) => ({ requests: [{ method: "POST", path, query: {}, apiKey: "k", body }], value: 3 });
+    const contents = [{ role: "user", parts: [{ text: "abc" }] }];
+    const oldBody = {
+      generateContentRequest: {
+        model: "models/gemini-2.5-flash",
+        contents,
+        systemInstruction: { role: "system", parts: [{ text: "be brief" }] },
+        generationConfig: {},
+        safetySettings: [],
+      },
+    };
+    expect(compareOutcomes(outcome(oldBody), outcome({ contents })).length).toBeGreaterThan(0);
+    const plain = { generateContentRequest: { model: "models/gemini-2.5-flash", contents, generationConfig: {}, safetySettings: [] } };
+    expect(compareOutcomes(outcome(plain), outcome({ contents }))).toEqual([]);
+    // a model that differs from the URL's model is a real difference, not ignored
+    const other = { generateContentRequest: { ...plain.generateContentRequest, model: "models/other" } };
+    expect(compareOutcomes(outcome(other), outcome({ contents })).length).toBeGreaterThan(0);
+    // wrapper that cannot be lifted: role and empty defaults inside it are still normalized
+    const kept = compareOutcomes(outcome(oldBody), outcome({ contents }));
+    expect(kept.some((d) => d.path.endsWith("systemInstruction.role"))).toBe(false);
+    expect(kept.some((d) => d.path.endsWith("generationConfig") || d.path.endsWith("safetySettings"))).toBe(false);
   });
 });
