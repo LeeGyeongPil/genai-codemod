@@ -41,7 +41,7 @@ git clone https://github.com/LeeGyeongPil/genai-codemod.git
 cd genai-codemod
 npm install
 npm run build
-node dist/cli.js --version   # 0.1.6
+node dist/cli.js --version   # 0.1.7
 ```
 
 아래 예시의 `genai-codemod` 는 `node dist/cli.js` 입니다. 이 이름을 PATH 에서 쓰려면 한 번 `npm link` 를 실행하세요.
@@ -125,7 +125,7 @@ rm -r old
 | `model.generateContent(x)` | `ai.models.generateContent({ model, contents: x, config })` |
 | `model.generateContentStream(x)` 와 `for await (const c of result.stream) c.text()` | `ai.models.generateContentStream({ model, contents: x })` 와 `for await (const c of result) c.text` |
 | `model.startChat({ history })`, `chat.sendMessage(m)` | `ai.chats.create({ model, history, config })`, `chat.sendMessage({ message: m })` |
-| `model.countTokens(x)` | `ai.models.countTokens({ model, contents: x })` |
+| `model.countTokens(x)` | `ai.models.countTokens({ model, contents: x })` (설정 없는 핸들만, 설정이 있으면 TODO) |
 | `model.embedContent(x)`, `e.embedding.values` | `ai.models.embedContent({ model, contents: x })`, `e.embeddings[0].values` |
 | `result.response.text()`, `.functionCalls()`, `.candidates`, `.usageMetadata` | `result.text`, `.functionCalls`, `.candidates`, `.usageMetadata` |
 
@@ -172,6 +172,7 @@ $ genai-codemod src --out-dir migrated
 | `text-throws-on-block` | `response.text()` 는 차단된 답에서 예외를 던졌지만 새 `.text` 는 `undefined`. 코드는 고쳤고 `try/catch` 는 더 이상 동작하지 않음 | 종료 사유나 `undefined` 값을 확인 |
 | `stream-aggregate` | `await r.response`(스트림 집계)가 새 SDK 에 없음 | 반복하면서 조각을 모은 뒤 합쳐서 처리 |
 | `server-managers` | `@google/generative-ai/server` 의 캐시·파일 매니저 | `ai.caches.*`, `ai.files.*` 사용 |
+| `count-tokens-config` | 설정이 있는 핸들의 `countTokens` 는 변환하면 토큰 수가 줄어듦 | 직접 확인, Vertex 는 `config.systemInstruction` 사용 |
 | `request-options` | 타임아웃·`baseUrl`·추가 인자가 옮겨지지 않음 | `GoogleGenAI` 생성자의 `httpOptions` 사용 |
 | `vertex-function-schema` | Vertex `function_declarations` 스키마 | `functionDeclarations` 와 `Type` enum 사용 |
 | `vertex-preview` | `vertexAI.preview.*` | 대응하는 `ai.*` 서비스 사용 |
@@ -189,7 +190,7 @@ $ genai-codemod src --out-dir migrated
 ```json
 {
   "tool": "genai-codemod",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "apiVersionMode": "keep",
   "summary": { "filesScanned": 5, "filesChanged": 4, "todos": 1, "warnings": 6 },
   "files": [
@@ -281,10 +282,11 @@ flowchart LR
 
 ## 한계와 로드맵
 
-0.1.6 의 알려진 한계:
+0.1.7 의 알려진 한계:
 - 공유 클라이언트는 같은 실행에서 검사한 파일 사이에서만 따라갑니다. 재export(`export { genAI } from "./client"`)와 네임스페이스 import(`import * as c`)는 따라가지 않습니다. 검사 경로 밖에서 import 하는 파일은 볼 수 없으므로 `client-shared` 경고로 알리고, 검사한 파일 중 import 하는 곳이 없으면 `client-exported` TODO 를 냅니다.
 - export 된 모델 핸들(`export const model = genAI.getGenerativeModel(...)`)은 옮기지 않습니다. 정의한 곳은 `handle-escapes`, import 한 곳은 `cross-module` 로 보고합니다. 클래스 필드에 저장한 클라이언트·채팅도 추적하지 않고 TODO 로 보고합니다.
 - `generateContent({ contents })`, `embedContent({ content, taskType })` 같은 요청 객체 형태는 `dynamic-model-params` 로 보고합니다.
+- `count-tokens-config` 가 보고된 설정 있는 핸들은 같은 핸들의 `startChat`·`generateContent` 호출도 바뀌지 않으며, 그 줄에는 별도 TODO 가 붙지 않습니다. 클라이언트 줄은 새 SDK 로 바뀌므로 해당 호출을 손으로 고치기 전에는 파일이 실행되지 않습니다.
 - `embedContent` 는 고치지만 새 SDK 가 `:batchEmbedContents` 를 호출하므로 `verify` 가 경로·본문 차이를 일부러 보고합니다.
 - `verify` 는 로컬 import 를 각 파일 기준으로 해석하므로 옛 사본에는 트리 전체가 필요합니다([빠르게 시작하기](#빠르게-시작하기) 참고). `.json` 등 JS/TS 가 아닌 로컬 import 는 따로 처리하지 않습니다.
 - 진입 함수가 인증 클라이언트 인자를 받지 않는 Vertex 코드는 검증할 수 없습니다.

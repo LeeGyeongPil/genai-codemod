@@ -41,7 +41,7 @@ git clone https://github.com/LeeGyeongPil/genai-codemod.git
 cd genai-codemod
 npm install
 npm run build
-node dist/cli.js --version   # 0.1.6
+node dist/cli.js --version   # 0.1.7
 ```
 
 Examples below write `genai-codemod` for `node dist/cli.js`. Run `npm link` once if you want that name on your PATH.
@@ -125,7 +125,7 @@ Rerunning after `--write` reports `0 files changed` (the codemod is idempotent),
 | `model.generateContent(x)` | `ai.models.generateContent({ model, contents: x, config })` |
 | `model.generateContentStream(x)` and `for await (const c of result.stream) c.text()` | `ai.models.generateContentStream({ model, contents: x })` and `for await (const c of result) c.text` |
 | `model.startChat({ history })`, `chat.sendMessage(m)` | `ai.chats.create({ model, history, config })`, `chat.sendMessage({ message: m })` |
-| `model.countTokens(x)` | `ai.models.countTokens({ model, contents: x })` |
+| `model.countTokens(x)` | `ai.models.countTokens({ model, contents: x })` (only handles without settings; otherwise a TODO) |
 | `model.embedContent(x)`, `e.embedding.values` | `ai.models.embedContent({ model, contents: x })`, `e.embeddings[0].values` |
 | `result.response.text()`, `.functionCalls()`, `.candidates`, `.usageMetadata` | `result.text`, `.functionCalls`, `.candidates`, `.usageMetadata` |
 
@@ -172,6 +172,7 @@ If you scan only one side, nothing is half-migrated in silence. `genai-codemod s
 | `text-throws-on-block` | `response.text()` used to throw on a blocked answer; the new `.text` is `undefined`. Code was rewritten, the `try/catch` no longer fires | Check the finish reason or the `undefined` value |
 | `stream-aggregate` | `await r.response` (aggregated stream) does not exist in the new SDK | Collect chunks while iterating, then process the joined result |
 | `server-managers` | Cache and file managers from `@google/generative-ai/server` | Use `ai.caches.*` and `ai.files.*` |
+| `count-tokens-config` | `countTokens` on a handle with settings would count fewer tokens | Count by hand; Vertex: pass `config.systemInstruction` |
 | `request-options` | Timeout, `baseUrl` and extra arguments are not carried over | Use `httpOptions` in the `GoogleGenAI` constructor |
 | `vertex-function-schema` | Vertex `function_declarations` schemas | Use `functionDeclarations` and the `Type` enum |
 | `vertex-preview` | `vertexAI.preview.*` | Use the matching `ai.*` service |
@@ -189,7 +190,7 @@ Warnings have codes too: `api-version-pinned`, `api-version-default-changed`, `v
 ```json
 {
   "tool": "genai-codemod",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "apiVersionMode": "keep",
   "summary": { "filesScanned": 5, "filesChanged": 4, "todos": 1, "warnings": 6 },
   "files": [
@@ -281,10 +282,11 @@ flowchart LR
 
 ## Limitations and roadmap
 
-Known limits in 0.1.6:
+Known limits in 0.1.7:
 - Shared clients are followed only between files scanned in the same run. Re-exports (`export { genAI } from "./client"`) and namespace imports (`import * as c`) are not followed. Importers outside the scanned paths cannot be seen: the `client-shared` warning reminds you, and a `client-exported` TODO appears when no scanned file imports the client.
 - Exported model handles (`export const model = genAI.getGenerativeModel(...)`) are not moved: `handle-escapes` where defined, `cross-module` where imported. Clients or chats stored in class fields are reported as TODOs, not tracked.
 - Request-object calls such as `generateContent({ contents })` and `embedContent({ content, taskType })` are reported as `dynamic-model-params`.
+- When `count-tokens-config` is reported on a handle with settings, the same handle's `startChat` and `generateContent` calls are left unchanged too, and those lines carry no TODO of their own. The client line is still switched to the new SDK, so the file does not run until you fix those calls by hand.
 - `embedContent` is rewritten, but the new SDK calls `:batchEmbedContents`, so `verify` reports a path and body difference there on purpose.
 - `verify` resolves local imports relative to each file; an old copy needs its whole tree (see [Quick start](#quick-start)). Local imports of `.json` or other non-JS/TS files get no special handling.
 - Vertex code whose entry function does not accept an auth client argument cannot be verified.
