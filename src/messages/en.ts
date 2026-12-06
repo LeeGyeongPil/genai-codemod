@@ -75,6 +75,7 @@ verify runs YOUR code (the entry function) with a fake fetch; use it on code you
   "todo.text-throws-on-block": "response.text() threw when a response was blocked; the new .text is undefined instead. The code was rewritten, but this try/catch no longer catches blocked responses - check the finish reason or the undefined value.",
   "todo.stream-aggregate": "await r.response (the aggregated stream) does not exist in the new SDK. Collect the chunks yourself while iterating, then process the joined result.",
   "todo.server-managers": "Cache and file managers from @google/generative-ai/server have no automatic rewrite. Use ai.caches.* and ai.files.* from @google/genai by hand.",
+  "todo.count-tokens-config": "The old SDK counted the model settings (systemInstruction, generationConfig, safetySettings, tools) in countTokens; @google/genai countTokens in Gemini API mode does not accept config.systemInstruction, so a plain rewrite would silently lower the count. Left unchanged. Check the count by hand (Vertex: pass config.systemInstruction).",
   "todo.request-options": "Request options (timeout, baseUrl, extra arguments) are not carried over; left unchanged. Use httpOptions in the GoogleGenAI constructor by hand.",
   "todo.vertex-function-schema": "Vertex function declaration schemas (function_declarations, FunctionDeclarationSchemaType) are not rewritten. Use functionDeclarations and the Type enum from @google/genai by hand.",
   "todo.vertex-preview": "vertexAI.preview.* has no automatic rewrite. Use the matching ai.* service from @google/genai by hand.",

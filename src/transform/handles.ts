@@ -16,6 +16,8 @@ interface Handle {
   ops: Array<() => void>;
   model: () => string;
   config: () => string[];
+  /** True when the handle carries settings (generationConfig, systemInstruction, ...). */
+  hasConfig: boolean;
 }
 
 function hasProperty(obj: ObjectLiteralExpression, name: string): boolean {
@@ -126,6 +128,7 @@ function buildHandle(ctx: Ctx, decl: VariableDeclaration, init: CallExpression, 
     ops: [],
     model: () => ctx.edits.render(modelValue),
     config: () => entries.map((e) => e()),
+    hasConfig: entries.length > 0,
   };
 }
 
@@ -171,6 +174,13 @@ function planCall(ctx: Ctx, handle: Handle, call: CallExpression, method: string
   const bad = !arg || args.length !== 1 || Node.isSpreadElement(arg) || (Node.isObjectLiteralExpression(arg) && (hasProperty(arg, "contents") || method === "embedContent"));
   if (bad || !arg) {
     ctx.todo(call, "dynamic-model-params", { detail: `${method} arguments` });
+    handle.unsafe = true;
+    return;
+  }
+
+  // The old SDK counted the handle settings; countTokens in @google/genai cannot take them (Gemini API mode).
+  if (method === "countTokens" && handle.hasConfig) {
+    ctx.todo(call, "count-tokens-config");
     handle.unsafe = true;
     return;
   }

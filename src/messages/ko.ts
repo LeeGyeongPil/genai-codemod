@@ -76,6 +76,7 @@ verify 는 사용자의 코드(진입 함수)를 가짜 fetch 아래에서 실�
   "todo.text-throws-on-block": "response.text() 는 차단된 응답에서 예외를 던졌지만 새 .text 는 undefined 를 돌려줍니다. 코드는 바꿨지만 이 try/catch 는 더 이상 차단 응답을 잡지 못합니다 - 종료 사유나 undefined 를 확인하세요.",
   "todo.stream-aggregate": "await r.response(스트림 합본)는 새 SDK 에 없습니다. 순회하면서 조각을 직접 모아 처리하세요.",
   "todo.server-managers": "@google/generative-ai/server 의 캐시·파일 매니저는 자동 변환하지 않습니다. @google/genai 의 ai.caches.*, ai.files.* 로 직접 옮기세요.",
+  "todo.count-tokens-config": "구 SDK 는 countTokens 에 모델 설정(systemInstruction, generationConfig, safetySettings, tools)을 포함해 셌지만, Gemini API 모드의 @google/genai countTokens 는 config.systemInstruction 을 받지 않아 그대로 바꾸면 토큰 수가 조용히 줄어듭니다. 바꾸지 않고 그대로 두었습니다. 토큰 수를 직접 확인하세요(Vertex 는 config.systemInstruction 으로 넘길 수 있습니다).",
   "todo.request-options": "요청 옵션(타임아웃, baseUrl, 추가 인자)은 옮기지 않고 그대로 두었습니다. GoogleGenAI 생성자의 httpOptions 로 직접 옮기세요.",
   "todo.vertex-function-schema": "Vertex 함수 선언 스키마(function_declarations, FunctionDeclarationSchemaType)는 바꾸지 않았습니다. @google/genai 의 functionDeclarations 와 Type 열거형으로 직접 옮기세요.",
   "todo.vertex-preview": "vertexAI.preview.* 는 자동 변환하지 않습니다. @google/genai 의 해당 ai.* 서비스로 직접 옮기세요.",

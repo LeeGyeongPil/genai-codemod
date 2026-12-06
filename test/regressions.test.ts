@@ -433,3 +433,36 @@ describe("the checkout also works on a Linux CI runner", () => {
     expect(wrong).toEqual([]);
   });
 });
+
+describe("countTokens on a handle with settings is not rewritten silently", () => {
+  const src = (opts: string) => `import { GoogleGenerativeAI } from "@google/generative-ai";
+const ai = new GoogleGenerativeAI("k");
+export async function run() {
+  const model = ai.getGenerativeModel({ model: "gemini-2.5-flash"${opts} });
+  const t = await model.countTokens("abc");
+  return t.totalTokens;
+}
+`;
+  const opts = { apiVersion: "keep" } as const;
+
+  it("reports one TODO and keeps the call as it was", () => {
+    const text = src(', systemInstruction: "be brief"');
+    const res = transformSource("a.ts", text, opts);
+    expect(res.todos.map((t) => t.code)).toEqual(["count-tokens-config"]);
+    expect(res.output).toContain('model.countTokens("abc")');
+    expect(res.output).not.toContain("ai.models.countTokens");
+  });
+
+  it("still rewrites a handle without settings", () => {
+    const res = transformSource("a.ts", src(""), opts);
+    expect(res.todos).toEqual([]);
+    expect(res.output).toContain('ai.models.countTokens({ model: "gemini-2.5-flash", contents: "abc" })');
+  });
+
+  it("generateContent on a handle with settings is unaffected", () => {
+    const text = src(', systemInstruction: "be brief"').replace('model.countTokens("abc")', 'model.generateContent("abc")');
+    const res = transformSource("a.ts", text, opts);
+    expect(res.todos).toEqual([]);
+    expect(res.output).toContain('ai.models.generateContent({ model: "gemini-2.5-flash", contents: "abc", config: { systemInstruction: "be brief" } })');
+  });
+});
