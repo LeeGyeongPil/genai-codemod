@@ -516,3 +516,13 @@ export async function run() {
     expect(kept.some((d) => d.path.endsWith("generationConfig") || d.path.endsWith("safetySettings"))).toBe(false);
   });
 });
+
+describe("ko api-version-pinned wording", () => {
+  it("puts no particle right after the quoted version (gemini v1beta, vertex v1)", async () => {
+    const res = await runCli(["examples/legacy-app/gemini.ts", "examples/legacy-app/vertex.ts", "--lang", "ko"]);
+    const lines = res.stdout.split("\n").filter((l) => l.includes("api-version-pinned"));
+    expect(lines.join("\n")).toContain('("v1beta")');
+    expect(lines.join("\n")).toContain('("v1")');
+    expect(res.stdout).not.toMatch(/"v1(beta)?" [을를]/);
+  });
+});

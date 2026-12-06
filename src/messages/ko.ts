@@ -86,7 +86,7 @@ verify 는 사용자의 코드(진입 함수)를 가짜 fetch 아래에서 실�
   "todo.cross-module": "{name} 은(는) {module} 에서 가져온 것이고 여기서 아직 구 SDK 방식으로 쓰입니다({detail}). 그대로 두었습니다. 두 파일을 한 번에 검사하면(폴더를 넘기기) 공유 클라이언트를 따라가 옮깁니다. 아니면 이 호출을 ai.models.* 로 직접 옮기세요.",
   "todo.client-exported": "이 클라이언트는 \"{name}\" 이름으로 export 되고 새 SDK 로 바뀌었지만, 검사한 파일 중 이것을 import 하는 파일이 없습니다. import 하는 파일은 여전히 getGenerativeModel() 을 불러 깨집니다. 그 파일들도 같은 실행에서 검사하거나(폴더를 넘기기) 직접 옮기세요.",
   "warn.client-shared": "이 클라이언트는 \"{name}\" 이름으로 export 됩니다. 이것을 import 하는 검사 대상 파일 {count}개는 같은 실행에서 함께 처리했습니다(변환하거나 TODO 로 보고). 검사 경로 밖에서 import 하는 파일도 같은 이전이 필요합니다.",
-  "warn.api-version-pinned": "구 SDK 가 쓰던 엔드포인트 버전을 보존하려고 apiVersion \"{version}\" 을 고정했습니다. @google/genai 3.x 의 기본값은 v1(Vertex: v1beta1)입니다. 기본값을 시험한 뒤 고정을 빼거나 GOOGLE_GENAI_API_VERSION 을 쓰세요.",
+  "warn.api-version-pinned": "구 SDK 가 쓰던 엔드포인트 버전을 보존하려고 apiVersion 을 고정했습니다(\"{version}\"). @google/genai 3.x 의 기본값은 v1(Vertex: v1beta1)입니다. 기본값을 시험한 뒤 고정을 빼거나 GOOGLE_GENAI_API_VERSION 을 쓰세요.",
   "warn.api-version-default-changed": "apiVersion 을 고정하지 않았습니다: @google/genai 3.x 는 Gemini API 를 v1 로 호출하지만 구 SDK 는 v1beta 를 썼습니다. 일부 모델·별칭은 v1beta 에만 있습니다. verify 로 경로 변화를 확인하세요.",
   "warn.vertex-api-version-default-changed": "apiVersion 을 고정하지 않았습니다: @google/genai 는 Vertex AI 를 v1beta1 로 호출하지만 구 SDK 는 v1 을 썼습니다. verify --vertex 로 경로 변화를 확인하세요.",
   "warn.nested-generation-config": "config.generationConfig 는 @google/genai 가 조용히 버립니다. 키를 config 바로 아래로 옮기세요(예: config: { temperature: 0.2 }).",
