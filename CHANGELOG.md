@@ -5,6 +5,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [0.1.8] - 2026-12-06
+
+### Fixed
+- `verify` no longer reports a false MISMATCH for `countTokens` on a handle without settings. The new normalization rule `countTokens.generateContentRequest` treats the old `{generateContentRequest: {model, contents, empty generationConfig/safetySettings}}` body and the new `{contents}` body as the same. It applies only to `:countTokens` requests; if settings such as `systemInstruction` remain, the difference is still reported.
+
 ## [0.1.7] - 2026-12-06
 
 ### Fixed
