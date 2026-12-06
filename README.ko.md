@@ -41,7 +41,7 @@ git clone https://github.com/LeeGyeongPil/genai-codemod.git
 cd genai-codemod
 npm install
 npm run build
-node dist/cli.js --version   # 0.1.7
+node dist/cli.js --version   # 0.1.8
 ```
 
 아래 예시의 `genai-codemod` 는 `node dist/cli.js` 입니다. 이 이름을 PATH 에서 쓰려면 한 번 `npm link` 를 실행하세요.
@@ -190,7 +190,7 @@ $ genai-codemod src --out-dir migrated
 ```json
 {
   "tool": "genai-codemod",
-  "version": "0.1.7",
+  "version": "0.1.8",
   "apiVersionMode": "keep",
   "summary": { "filesScanned": 5, "filesChanged": 4, "todos": 1, "warnings": 6 },
   "files": [
@@ -216,7 +216,7 @@ genai-codemod verify examples/legacy-app/gemini.ts .demo-out/gemini.ts
 ![verify 가 MATCH 를 출력](docs/images/03-verify-match.ko.png)
 *두 버전이 정규화 규칙을 적용한 뒤 메서드·경로·키·본문이 같은 요청을 2개씩 보냈고 같은 값을 돌려줬습니다.*
 
-정규화 규칙은 매번 출력되므로 직접 판단할 수 있습니다. 서버에서 같은 뜻인 차이(예: `systemInstruction.role`)만 다룹니다.
+정규화 규칙은 매번 출력되므로 직접 판단할 수 있습니다. 서버에서 같은 뜻인 차이(예: `systemInstruction.role`, 구 SDK 가 일반 `countTokens` 본문에 씌우는 래퍼)만 다룹니다.
 
 ### 시나리오 2: API 버전이 조용히 바뀐 경우
 
@@ -282,7 +282,7 @@ flowchart LR
 
 ## 한계와 로드맵
 
-0.1.7 의 알려진 한계:
+0.1.8 의 알려진 한계:
 - 공유 클라이언트는 같은 실행에서 검사한 파일 사이에서만 따라갑니다. 재export(`export { genAI } from "./client"`)와 네임스페이스 import(`import * as c`)는 따라가지 않습니다. 검사 경로 밖에서 import 하는 파일은 볼 수 없으므로 `client-shared` 경고로 알리고, 검사한 파일 중 import 하는 곳이 없으면 `client-exported` TODO 를 냅니다.
 - export 된 모델 핸들(`export const model = genAI.getGenerativeModel(...)`)은 옮기지 않습니다. 정의한 곳은 `handle-escapes`, import 한 곳은 `cross-module` 로 보고합니다. 클래스 필드에 저장한 클라이언트·채팅도 추적하지 않고 TODO 로 보고합니다.
 - `generateContent({ contents })`, `embedContent({ content, taskType })` 같은 요청 객체 형태는 `dynamic-model-params` 로 보고합니다.
